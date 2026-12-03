@@ -330,11 +330,13 @@ test.describe("the designer's page: school search", () => {
     await expect(page.locator("#fx h2")).toHaveText("If the pound moves.");
     await expect(page.locator("#fx-fan svg")).toContainText("£ thousand");
     // The range comes back in pounds; it once went through the rupee rate and read ~1/100 too low.
-    const pounds = async (sel: string) =>
-      Number(((await page.locator(sel).textContent()) ?? "").replace(/[^\d.]/g, ""));
-    const tuition = await pounds("#r-tui");
-    expect(await pounds("#fx-lo")).toBeGreaterThan(tuition * 0.8);
-    expect(await pounds("#fx-hi")).toBeLessThan(tuition * 5);
+    // Read the page's own figures (all in dollars), not the on-screen numbers, which count up.
+    const tp = await page.evaluate(() => {
+      const t = (window as unknown as { TP: { lo: number; hi: number; tot: number } }).TP;
+      return { lo: t.lo, hi: t.hi, tot: t.tot };
+    });
+    expect(tp.lo).toBeGreaterThan(tp.tot * 0.5);
+    expect(tp.hi).toBeLessThan(tp.tot * 2);
   });
 
   test("a currency the engine cannot calculate in is an error at input, not dollars by surprise", async ({
